@@ -1,0 +1,27 @@
+name: Something doesn't work
+description: An install that fails, or a page that misbehaves
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Ubuntu 24.04, Radeon 8060S, 128 GB RAM
+    validations:
+      required: true
+  - type: input
+    id: install
+    attributes:
+      label: Version and install command
+      placeholder: 0.1.1, sudo ./install.sh --models /data/gguf
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output
+      description: "From the installer, `sudo aibox status` or `sudo aibox logs <service>`. Remove your access token and API keys first."
+      render: text

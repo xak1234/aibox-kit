@@ -1,0 +1,70 @@
+name: tests
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "23 5 * * 1"   # weekly: notices when an upstream download changes
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: for f in install.sh uninstall.sh scripts/aibox terminal/aibox-terminal-net tests/smoke.sh; do bash -n "$f"; done
+      - run: shellcheck -S error install.sh uninstall.sh scripts/aibox terminal/aibox-terminal-net tests/smoke.sh
+      - run: python3 -m unittest discover -v -s tests
+      - run: python3 -m unittest -v test_coding_harness
+        working-directory: modelbench
+
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install with stand-in binaries
+        run: sudo ./install.sh -y --llama-server "$PWD/tests/stubs/llama-server" --llama-swap "$PWD/tests/stubs/llama-swap"
+      - run: sudo tests/smoke.sh
+      - name: Install again over the top
+        run: |
+          sudo cat /etc/aibox/token > /tmp/before
+          sudo ./install.sh -y --llama-server "$PWD/tests/stubs/llama-server" --llama-swap "$PWD/tests/stubs/llama-swap"
+          sudo cat /etc/aibox/token | cmp - /tmp/before
+          sudo tests/smoke.sh
+      - name: Uninstall
+        run: |
+          sudo ./uninstall.sh --purge
+          test ! -e /opt/aibox && test ! -e /etc/aibox && test ! -e /etc/sudoers.d/aibox
+      - if: failure()
+        run: sudo journalctl --no-pager -n 200 -u 'aibox-*'
+
+  real-downloads:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: A Vulkan build can be found
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 lib/gh_asset.py ggml-org/llama.cpp 'bin-ubuntu-vulkan-x64\.(tar\.gz|zip)$'
+      - name: Install with the real llama.cpp and llama-swap
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: sudo --preserve-env=GITHUB_TOKEN ./install.sh -y --no-coding-harness
+      - run: sudo tests/smoke.sh
+      - name: A model answers through the token-protected API
+        run: |
+          curl -fsSL --retry 3 -o /tmp/stories260K.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
+          sudo install -o aibox -g aibox -m 0644 /tmp/stories260K.gguf /srv/aibox/models/inbox/
+          sudo touch -d '1 hour ago' /srv/aibox/models/inbox/stories260K.gguf
+          sudo aibox scan
+          sleep 5
+          TOKEN="$(sudo cat /etc/aibox/token)"; echo "::add-mask::$TOKEN"
+          curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:9050/swap/v1/models
+          curl -fsS --max-time 180 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            -d '{"model":"stories260k","prompt":"Once upon a time","max_tokens":24}' \
+            http://127.0.0.1:9050/swap/v1/completions | tee /tmp/answer
+          python3 -c 'import json; assert json.load(open("/tmp/answer"))["choices"][0]["text"].strip()'
+      - if: failure()
+        run: sudo journalctl --no-pager -n 200 -u 'aibox-*'

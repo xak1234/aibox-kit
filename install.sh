@@ -187,14 +187,7 @@ if [ ! -x "$PREFIX/venv/bin/python" ]; then python3 -m venv "$PREFIX/venv"; fi
 "$PREFIX/venv/bin/pip" install -q --upgrade ddgs >/dev/null 2>&1 || warn "could not install ddgs (web_search for models will not work until: $PREFIX/venv/bin/pip install ddgs)"
 
 # ---------------------------------------------------------------- llama.cpp + llama-swap
-gh_asset() {   # repo regex -> "tag url"
-  curl -fsSL "https://api.github.com/repos/$1/releases/latest" | python3 -c '
-import json, re, sys
-r = json.load(sys.stdin); rx = re.compile(sys.argv[1])
-for a in r.get("assets", []):
-    if rx.search(a["name"]):
-        print(r["tag_name"], a["browser_download_url"]); break' "$2"
-}
+gh_asset() { python3 "$KIT/lib/gh_asset.py" "$1" "$2"; }   # repo regex -> "tag url"
 if [ -n "$LLAMA_SERVER" ]; then
   [ -x "$LLAMA_SERVER" ] || die "$LLAMA_SERVER is not an executable"
 else

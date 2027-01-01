@@ -1,0 +1,4 @@
+contact_links:
+  - name: Security problem
+    url: https://github.com/xak1234/aibox-kit/security/advisories/new
+    about: Report it privately, not in a public issue.

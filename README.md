@@ -1,5 +1,9 @@
 # aibox-kit
 
+[![tests](https://github.com/xak1234/aibox-kit/actions/workflows/tests.yml/badge.svg)](https://github.com/xak1234/aibox-kit/actions/workflows/tests.yml)
+[![release](https://img.shields.io/github/v/release/xak1234/aibox-kit)](https://github.com/xak1234/aibox-kit/releases/latest)
+[![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+
 Turn a Linux box with a GPU (or just a lot of RAM) into a local-model appliance you run from a browser:
 
 - **modelbench**: see every model server that's running and what it uses, test models safely (it refuses
@@ -35,10 +39,14 @@ inbox folder show up in the list within about 30 seconds.
 ## Install
 
 ```bash
-git clone https://github.com/<you>/aibox-kit
+curl -fLO https://github.com/xak1234/aibox-kit/releases/latest/download/aibox-kit.tar.gz
+tar -xzf aibox-kit.tar.gz
 cd aibox-kit
 sudo ./install.sh                                   # GPU auto-detect, models in /srv/aibox/models
 ```
+
+Or get the current code with `git clone https://github.com/xak1234/aibox-kit`. Each release also has a
+`SHA256SUMS` file to check the download against.
 
 Then open `http://<box>:9050/` and paste the access token (`sudo aibox token`). The same token works for all
 three pages, and a cookie remembers it.
@@ -55,8 +63,8 @@ sudo ./install.sh --open-firewall 192.168.1.0/24    # if ufw is on: let your LAN
 sudo ./install.sh --help
 ```
 
-The installer downloads the latest llama.cpp release (Vulkan build when it finds a GPU, CPU build otherwise)
-and the latest llama-swap release from GitHub. For CUDA or ROCm, build llama.cpp yourself and pass
+The installer downloads the llama.cpp build behind its latest release (Vulkan when it finds a GPU, CPU
+otherwise) and the latest llama-swap release from GitHub. For CUDA or ROCm, build llama.cpp yourself and pass
 `--llama-server`. Running the installer again upgrades the code and keeps your settings, token, models and state.
 
 ## Using it
@@ -132,6 +140,8 @@ access.
 - [modelbench/HARNESS.md](modelbench/HARNESS.md): the coding workspace
 - [terminal/app/README.md](terminal/app/README.md) and [docs/INTEGRATION.md](terminal/app/docs/INTEGRATION.md): terminal..
 - [SECURITY.md](SECURITY.md): reporting a vulnerability
+- [CONTRIBUTING.md](CONTRIBUTING.md): reporting problems and sending changes
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version
 
 ## What's in the box
 
@@ -158,6 +168,10 @@ aissh6-compatible command daemon. Set `AIBOX_REMOTE_SHELL_URL` (and put its bear
 classic chat models get web search and web fetch only.
 
 ## Testing
+
+Every push is installed on a clean Ubuntu 24.04 machine on GitHub, without a GPU: once with stand-in binaries,
+once with the real llama.cpp and llama-swap downloads answering from a tiny model. To run the quick checks
+yourself: `python3 -m unittest discover -s tests` and `cd modelbench && python3 -m unittest test_coding_harness`.
 
 `tests/systemd-box/Dockerfile` builds a throw-away Ubuntu box with systemd. With the stand-in `llama-server` and
 `llama-swap` in `tests/stubs/`, you can run the whole install without a GPU:

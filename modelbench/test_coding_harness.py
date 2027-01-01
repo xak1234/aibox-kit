@@ -8,12 +8,15 @@ from __future__ import annotations
 import concurrent.futures
 import json
 import os
+import sys
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
 from typing import ClassVar
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))  # aibox_conf
 
 from coding_harness import DEFAULT_IMAGE, CodingHarness
 from harness_core import (
