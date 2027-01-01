@@ -111,7 +111,7 @@ say "GPU: $GPU; llama.cpp build: ${LLAMA_SERVER:-$LLAMA}"
 # ---------------------------------------------------------------- packages
 PKGS="python3 python3-venv curl ca-certificates aria2 smartmontools iptables pciutils"
 [ "$LLAMA" = vulkan ] && [ -z "$LLAMA_SERVER" ] && PKGS="$PKGS libvulkan1 mesa-vulkan-drivers vulkan-tools"
-[ "$LLAMA" = cpu ] && [ -z "$LLAMA_SERVER" ] && PKGS="$PKGS libgomp1"
+[ -z "$LLAMA_SERVER" ] && PKGS="$PKGS libgomp1"   # every prebuilt llama.cpp needs it
 [ "$WANT_SHELL" = 1 ] && PKGS="$PKGS ttyd"
 if [ "$NEED_DOCKER" = 1 ] && ! command -v docker >/dev/null; then PKGS="$PKGS docker.io"; fi
 MISSING=""

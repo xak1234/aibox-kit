@@ -11,7 +11,7 @@ jobs:
   unit:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: for f in install.sh uninstall.sh scripts/aibox terminal/aibox-terminal-net tests/smoke.sh; do bash -n "$f"; done
       - run: shellcheck -S error install.sh uninstall.sh scripts/aibox terminal/aibox-terminal-net tests/smoke.sh
       - run: python3 -m unittest discover -v -s tests
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install with stand-in binaries
         run: sudo ./install.sh -y --llama-server "$PWD/tests/stubs/llama-server" --llama-swap "$PWD/tests/stubs/llama-swap"
       - run: sudo tests/smoke.sh
@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: A Vulkan build can be found
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -55,15 +55,15 @@ jobs:
       - run: sudo tests/smoke.sh
       - name: A model answers through the token-protected API
         run: |
-          curl -fsSL --retry 3 -o /tmp/stories260K.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
-          sudo install -o aibox -g aibox -m 0644 /tmp/stories260K.gguf /srv/aibox/models/inbox/
-          sudo touch -d '1 hour ago' /srv/aibox/models/inbox/stories260K.gguf
+          curl -fsSL --retry 3 -o /tmp/model.gguf https://huggingface.co/unsloth/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q4_K_M.gguf
+          sudo install -o aibox -g aibox -m 0644 /tmp/model.gguf /srv/aibox/models/inbox/
+          sudo touch -d '1 hour ago' /srv/aibox/models/inbox/model.gguf
           sudo aibox scan
           sleep 5
           TOKEN="$(sudo cat /etc/aibox/token)"; echo "::add-mask::$TOKEN"
           curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:9050/swap/v1/models
           curl -fsS --max-time 180 -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-            -d '{"model":"stories260k","prompt":"Once upon a time","max_tokens":24}' \
+            -d '{"model":"model","prompt":"Once upon a time","max_tokens":24}' \
             http://127.0.0.1:9050/swap/v1/completions | tee /tmp/answer
           python3 -c 'import json; assert json.load(open("/tmp/answer"))["choices"][0]["text"].strip()'
       - if: failure()

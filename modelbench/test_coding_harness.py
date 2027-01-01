@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import ClassVar
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lib"))  # aibox_conf
+os.environ["AIBOX_DATA"] = tempfile.mkdtemp(prefix="aibox-test-")  # never the live /var/lib/aibox
 
 from coding_harness import DEFAULT_IMAGE, CodingHarness
 from harness_core import (
